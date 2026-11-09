@@ -1,4 +1,3 @@
-// app/(user)/events.tsx (or your user events screen file)
 import { EventCard } from "@/components/EventCard";
 import { QRCodeModal } from "@/components/QRCodeModal";
 import { eventClassificationService } from "@/services/eventClassificationService";
@@ -149,7 +148,7 @@ export default function UserEventIndex() {
             <EventCard
               key={event.id}
               event={event}
-              onPress={(e) => router.push(`/(user)/event/${e.id}` as any)}
+              onPress={(e) => router.push(`/(user)/user-event/${e.id}` as any)}
               onImagePress={(url) => setSelectedImageUrl(url)}
             />
           ))
