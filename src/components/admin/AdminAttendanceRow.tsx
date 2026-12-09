@@ -3,7 +3,7 @@ import { AttendanceRow } from "@/types/attendance";
 import { Image, Text, TouchableOpacity, View } from "react-native";
 
 interface AdminAttendanceRowProps {
-  item: AttendanceRow;
+  item: AttendanceRow & { status?: string };
   onPhotoPress: (url: string, name: string, org: string) => void;
 }
 
@@ -26,7 +26,6 @@ function ScanSlot({ time, photoUrl, onPress }: ScanSlotProps) {
 
   return (
     <View className="w-20 items-center justify-center">
-      {/* Photo Thumbnail or Dashed "No Log" Box */}
       {photoUrl ? (
         <TouchableOpacity
           activeOpacity={0.8}
@@ -45,7 +44,6 @@ function ScanSlot({ time, photoUrl, onPress }: ScanSlotProps) {
         </View>
       )}
 
-      {/* Time Text or Dash */}
       <Text className="text-[11px] font-bold text-slate-700">
         {formattedTime || "—"}
       </Text>
@@ -57,10 +55,41 @@ export function AdminAttendanceRow({
   item,
   onPhotoPress,
 }: AdminAttendanceRowProps) {
+  // Determine if Present or Did Not Attend
+  const isPresent = item.status
+    ? item.status.toLowerCase() === "present"
+    : Boolean(item.time_in);
+
+  const displayStatus = isPresent ? "Present" : "Did Not Attend";
+
   return (
     <View className="flex-row items-center py-3 px-2 border-b border-slate-100 bg-white">
-      {/* Name & Office / Organization */}
-      <View className="w-48 pr-2">
+      {/* 1. Status Indicator Badge (Matching Web) */}
+      <View className="w-28 pr-2 justify-center">
+        <View
+          className={`flex-row items-center self-start px-2.5 py-1 rounded-full border ${
+            isPresent
+              ? "bg-emerald-50 border-emerald-200"
+              : "bg-rose-50 border-rose-200"
+          }`}
+        >
+          <View
+            className={`w-1.5 h-1.5 rounded-full mr-1.5 ${
+              isPresent ? "bg-emerald-500" : "bg-rose-500"
+            }`}
+          />
+          <Text
+            className={`text-[10px] font-bold ${
+              isPresent ? "text-emerald-700" : "text-rose-700"
+            }`}
+          >
+            {displayStatus}
+          </Text>
+        </View>
+      </View>
+
+      {/* 2. Name & Office / Organization */}
+      <View className="w-44 pr-2">
         <Text
           className="font-bold text-slate-800 text-sm leading-tight"
           numberOfLines={1}
@@ -72,7 +101,7 @@ export function AdminAttendanceRow({
         </Text>
       </View>
 
-      {/* Time In */}
+      {/* 3. Time In */}
       <ScanSlot
         time={item.time_in}
         photoUrl={item.time_in_photo}
@@ -82,7 +111,7 @@ export function AdminAttendanceRow({
         }
       />
 
-      {/* Break Out */}
+      {/* 4. Break Out */}
       <ScanSlot
         time={item.break_out}
         photoUrl={item.break_out_photo}
@@ -92,7 +121,7 @@ export function AdminAttendanceRow({
         }
       />
 
-      {/* Break In */}
+      {/* 5. Break In */}
       <ScanSlot
         time={item.break_in}
         photoUrl={item.break_in_photo}
@@ -102,7 +131,7 @@ export function AdminAttendanceRow({
         }
       />
 
-      {/* Time Out */}
+      {/* 6. Time Out */}
       <ScanSlot
         time={item.time_out}
         photoUrl={item.time_out_photo}

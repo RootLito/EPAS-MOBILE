@@ -45,7 +45,9 @@ export default function FlagScanScreen() {
         scanDateStr,
       );
       // Filter to show only records that actually scanned (Present or Late)
-      const scannedOnly = data.filter((item) => item.status !== "Absent");
+      const scannedOnly = data.filter(
+        (item) => item.status !== "Did Not Attend",
+      );
       setTodayScans(scannedOnly);
     } catch (error) {
       console.error("Failed to fetch today's scans:", error);
@@ -124,18 +126,10 @@ export default function FlagScanScreen() {
         return;
       }
 
-      // 3. Calculate status
-      const nowStr = today.toTimeString().split(" ")[0]; // HH:MM:SS
-      const hours = today.getHours();
-      const minutes = today.getMinutes();
-
-      let status: "Present" | "Late" = "Present";
-      if (
-        ceremonyType === "Flag Raising" &&
-        (hours > 8 || (hours === 8 && minutes > 0))
-      ) {
-        status = "Late";
-      }
+      // 3. Status is always Present
+      const currentTime = new Date();
+      const nowStr = currentTime.toTimeString().split(" ")[0];
+      const status: "Present" = "Present";
 
       // 4. Record attendance in database
       await flagAttendanceService.recordAttendance({
@@ -153,7 +147,7 @@ export default function FlagScanScreen() {
       // 5. Show Success Result
       setScanResult({
         type: "success",
-        title: status === "Late" ? "Scanned (Late)" : "Attendance Recorded!",
+        title: "Attendance Recorded!",
         userCode: user.code,
         userName: user.fullname,
         timeScanned: nowStr,
