@@ -1,7 +1,7 @@
 import { EmployeeCard } from "@/components/EmployeeCard";
 import { fetchClients } from "@/services/userService";
 import { UserProfile } from "@/types/user";
-import { Search } from "lucide-react-native";
+import { Search, Users } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import {
     ActivityIndicator,
@@ -100,9 +100,18 @@ const EmployeeScreen = () => {
               <ActivityIndicator size="large" color="#0F172A" />
             </View>
           ) : (
-            <View className="flex-1 justify-center items-center py-10">
-              <Text className="text-center text-slate-400 font-medium">
-                No employees found
+            <View className="bg-slate-50 border border-slate-200/80 rounded-3xl p-8 items-center justify-center my-2">
+              {/* Badge Icon */}
+              <View className="w-16 h-16 rounded-2xl bg-brand-50 border border-brand-100 items-center justify-center mb-3.5 shadow-2xs">
+                <Users size={28} color="#395886" />
+              </View>
+              <Text className="text-base font-bold text-brand-500 tracking-tight">
+                No Employees Found
+              </Text>
+
+              <Text className="text-xs text-slate-400 text-center mt-1.5 max-w-[240px] leading-relaxed font-medium">
+                There are currently no employees or profiles available to
+                display.
               </Text>
             </View>
           )

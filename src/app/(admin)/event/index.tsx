@@ -189,7 +189,6 @@ export default function EventIndex() {
           ))
         ) : (
           <View className="bg-slate-50 border border-slate-200/80 rounded-3xl p-8 items-center justify-center my-2">
-            {/* Badge Icon */}
             <View className="w-16 h-16 rounded-2xl bg-brand-50 border border-brand-100 items-center justify-center mb-3.5 shadow-2xs">
               <CalendarDays size={28} color="#395886" />
             </View>

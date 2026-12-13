@@ -291,7 +291,15 @@ export default function FlagAttendanceIndex() {
       {/* Floating Scan Button */}
       <TouchableOpacity
         activeOpacity={0.8}
-        onPress={() => router.push("/(admin)/flag/scan" as any)}
+        onPress={() =>
+          router.push({
+            pathname: "/(admin)/flag/scan",
+            params: {
+              ceremonyType: ceremonyType,
+              targetDate: formattedTargetDate,
+            },
+          } as any)
+        }
         className="absolute bottom-8 right-6 w-20 h-20 rounded-full bg-brand-500 justify-center items-center shadow-lg border border-white/20 z-50"
         style={{
           elevation: 6,

@@ -5,7 +5,6 @@ export const fetchClients = async (): Promise<UserProfile[]> => {
   const { data, error } = await supabase
     .from("users")
     .select("*")
-    .eq("role", "client")
     .order("fullname", { ascending: true });
 
   if (error) {

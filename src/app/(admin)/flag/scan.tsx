@@ -5,9 +5,9 @@ import { authService } from "@/services/authService";
 import { flagAttendanceService } from "@/services/flagAttendanceService";
 import { FlagAttendance as FlagAttendanceType } from "@/types/flagAttendance";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { useRouter } from "expo-router";
-import { Info, ListOrdered } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { Calendar, Info, ListOrdered } from "lucide-react-native";
+import { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
     RefreshControl,
@@ -20,8 +20,26 @@ import {
 
 export default function FlagScanScreen() {
   const router = useRouter();
+
+  // 1. Receive the selected ceremony & date from index.tsx
+  const params = useLocalSearchParams<{
+    ceremonyType?: string;
+    targetDate?: string;
+  }>();
+
   const [permission, requestPermission] = useCameraPermissions();
   const [scanning, setScanning] = useState(false);
+
+  // 2. Prioritize what was selected in index.tsx
+  const today = new Date();
+  const fallbackDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const fallbackCeremony =
+    today.getDay() === 5 ? "Flag Lowering" : "Flag Raising";
+
+  const ceremonyType =
+    (params.ceremonyType as "Flag Raising" | "Flag Lowering") ||
+    fallbackCeremony;
+  const scanDateStr = params.targetDate || fallbackDate;
 
   // Data & Scans State
   const [todayScans, setTodayScans] = useState<FlagAttendanceType[]>([]);
@@ -31,13 +49,7 @@ export default function FlagScanScreen() {
   // Modal State
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
 
-  // Determine current active ceremony based on today's day of week
-  const today = new Date();
-  const dayOfWeek = today.getDay(); // 1 = Monday, 5 = Friday
-  const ceremonyType = dayOfWeek === 5 ? "Flag Lowering" : "Flag Raising";
-  const scanDateStr = today.toISOString().split("T")[0];
-
-  const fetchTodayScans = async () => {
+  const fetchScans = useCallback(async () => {
     try {
       setLoadingScans(true);
       const data = await flagAttendanceService.getUsersWithAttendance(
@@ -46,24 +58,24 @@ export default function FlagScanScreen() {
       );
       // Filter to show only records that actually scanned (Present or Late)
       const scannedOnly = data.filter(
-        (item) => item.status !== "Did Not Attend",
+        (item) => item.status !== "Did Not Attend" && item.status !== "Absent",
       );
       setTodayScans(scannedOnly);
     } catch (error) {
-      console.error("Failed to fetch today's scans:", error);
+      console.error("Failed to fetch scans:", error);
     } finally {
       setLoadingScans(false);
       setRefreshing(false);
     }
-  };
+  }, [ceremonyType, scanDateStr]);
 
   useEffect(() => {
-    fetchTodayScans();
-  }, []);
+    fetchScans();
+  }, [fetchScans]);
 
   const onRefresh = () => {
     setRefreshing(true);
-    fetchTodayScans();
+    fetchScans();
   };
 
   if (!permission) {
@@ -107,7 +119,7 @@ export default function FlagScanScreen() {
         return;
       }
 
-      // 2. Check for existing scan today
+      // 2. Check for existing scan for this specific ceremony and date
       const existingRecord =
         await flagAttendanceService.checkExistingAttendance(
           user.id,
@@ -119,7 +131,7 @@ export default function FlagScanScreen() {
         setScanResult({
           type: "error",
           title: "Already Scanned",
-          message: `${user.fullname} has already scanned for ${ceremonyType} today!`,
+          message: `${user.fullname} has already scanned for ${ceremonyType} on ${scanDateStr}!`,
           userCode: user.code,
           userName: user.fullname,
         });
@@ -129,20 +141,19 @@ export default function FlagScanScreen() {
       // 3. Status is always Present
       const currentTime = new Date();
       const nowStr = currentTime.toTimeString().split(" ")[0];
-      const status: "Present" = "Present";
 
-      // 4. Record attendance in database
+      // 4. Record attendance using selected ceremony and date
       await flagAttendanceService.recordAttendance({
         client_id: user.id,
         code: user.code,
         ceremony_type: ceremonyType,
-        status: status,
+        status: "Present",
         scan_date: scanDateStr,
         scan_time: nowStr,
       });
 
       // Refresh live scanned list
-      await fetchTodayScans();
+      await fetchScans();
 
       // 5. Show Success Result
       setScanResult({
@@ -169,30 +180,42 @@ export default function FlagScanScreen() {
 
   return (
     <View className="flex-1 bg-white relative">
-      {/* Fixed Header Section */}
-      <View className="px-6 mb-3">
+      {/* Header Section */}
+      <View className="px-6 pt-3 mb-2">
         <Text className="text-3xl font-extrabold text-brand-500 tracking-tight">
           Attendance Scan
         </Text>
-        <View className="flex-row items-center self-start bg-slate-100 px-3 py-1 rounded-full mt-2">
-          <View className="w-2 h-2 rounded-full bg-emerald-500 mr-2" />
-          <Text className="text-xs font-semibold text-brand-500 uppercase tracking-wider">
-            {ceremonyType}
-          </Text>
+        <View className="flex-row items-center gap-2 mt-2">
+          {/* Active Ceremony Badge */}
+          <View className="flex-row items-center bg-slate-100 px-3 py-1 rounded-full">
+            <View className="w-2 h-2 rounded-full bg-emerald-500 mr-2" />
+            <Text className="text-xs font-semibold text-brand-500 uppercase tracking-wider">
+              {ceremonyType}
+            </Text>
+          </View>
+          {/* Active Date Badge */}
+          <View className="flex-row items-center bg-slate-100 px-3 py-1 rounded-full">
+            <Calendar size={12} color="#395886" className="mr-1" />
+            <Text className="text-xs font-semibold text-brand-500 tracking-wider">
+              {scanDateStr}
+            </Text>
+          </View>
         </View>
       </View>
 
-      {/* Fixed Info Banner */}
-      <View className="px-6 my-6">
+      {/* Info Banner */}
+      <View className="px-6 my-4">
         <View className="w-full bg-brand-50 border border-brand-200 rounded-xl p-3 flex-row items-center gap-2.5">
           <Info size={20} color="#395886" className="shrink-0" />
-          <Text className="text-brand-500 text-sm leading-4 flex-1">
-            Align barcode inside the camera box to log flag ceremony attendance.
+          <Text className="text-brand-500 text-xs leading-4 flex-1">
+            Logging for <Text className="font-bold">{ceremonyType}</Text> on{" "}
+            <Text className="font-bold">{scanDateStr}</Text>. Align barcode
+            inside the camera box.
           </Text>
         </View>
       </View>
 
-      {/* Fixed Camera Box */}
+      {/* Camera Box */}
       <View className="px-6 mb-4">
         <View className="w-full h-56 rounded-2xl overflow-hidden border border-brand-200 bg-black relative shadow-md">
           <CameraView
@@ -215,17 +238,17 @@ export default function FlagScanScreen() {
         </View>
       </View>
 
-      {/* Fixed Live Ticking Clock */}
+      {/* Live Ticking Clock */}
       <LiveClock />
 
-      {/* Scanned Today Header */}
+      {/* Scanned List Header */}
       <View className="px-6 mb-2 flex-row items-center justify-between">
         <Text className="text-base font-bold text-slate-800">
-          Scanned Today ({todayScans.length})
+          Scanned ({todayScans.length})
         </Text>
       </View>
 
-      {/* Scrollable List Container Only */}
+      {/* Scanned List */}
       <ScrollView
         className="flex-1 px-6"
         contentContainerStyle={{ paddingBottom: 100 }}
@@ -244,15 +267,15 @@ export default function FlagScanScreen() {
             .reverse()
             .map((item) => <FlagAttendance key={item.id} item={item} />)
         ) : (
-          <View className="py-8 mx-6 items-center justify-center bg-slate-50 rounded-2xl border border-slate-100">
+          <View className="py-8 mx-2 items-center justify-center bg-slate-50 rounded-2xl border border-slate-100">
             <Text className="text-sm font-semibold text-slate-400">
-              No scans recorded yet today.
+              No scans recorded for {ceremonyType} on {scanDateStr}.
             </Text>
           </View>
         )}
       </ScrollView>
 
-      {/* Floating List / Dashboard Navigation Button */}
+      {/* Back Button */}
       <TouchableOpacity
         activeOpacity={0.8}
         onPress={() => router.back()}

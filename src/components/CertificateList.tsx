@@ -1,5 +1,5 @@
 import { Certificate } from "@/types/certificate";
-import { Eye, FileText, Trash2 } from "lucide-react-native";
+import { Award, Eye, FileText, Trash2 } from "lucide-react-native";
 import React from "react";
 import {
     ActivityIndicator,
@@ -75,9 +75,19 @@ export const CertificateList: React.FC<CertificateListProps> = ({
         </View>
       )}
       ListEmptyComponent={
-        <Text className="text-center text-slate-400 mt-10 text-base font-medium">
-          No certificates of appearance found.
-        </Text>
+        <View className="bg-slate-50 border border-slate-200/80 rounded-3xl p-8 items-center justify-center my-2">
+          <View className="w-16 h-16 rounded-2xl bg-brand-50 border border-brand-100 items-center justify-center mb-3.5 shadow-2xs">
+            <Award size={28} color="#395886" />
+          </View>
+
+          <Text className="text-base font-bold text-brand-500 tracking-tight">
+            No Certificates Found
+          </Text>
+
+          <Text className="text-xs text-slate-400 text-center mt-1.5 max-w-[240px] leading-relaxed font-medium">
+            There are no certificates of appearance recorded at this moment.
+          </Text>
+        </View>
       }
     />
   );
